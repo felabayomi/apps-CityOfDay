@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 
-// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+// Configurable text model for city content and image search suggestions.
+const textModel = process.env.OPENAI_TEXT_MODEL?.trim() || "gpt-6-luna";
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key"
 });
@@ -151,7 +152,7 @@ Respond with JSON in this exact format:
 }`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: textModel,
       messages: [
         {
           role: "system",
@@ -163,7 +164,6 @@ Respond with JSON in this exact format:
         },
       ],
       response_format: { type: "json_object" },
-      // GPT-5 only supports default temperature (1), removed custom temperature
     });
 
     const result = JSON.parse(response.choices[0].message.content!);
@@ -221,10 +221,10 @@ export async function generateCityImageSuggestions(cityName: string, cardType: s
                 'nature, wildlife, parks, and outdoor activities'}
     - Professional travel photography style
     
-    Return as JSON array of strings: ["query1", "query2", "query3"]`;
+    Return as a JSON object: {"suggestions": ["query1", "query2", "query3"]}`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: textModel,
       messages: [
         {
           role: "system",
@@ -239,7 +239,11 @@ export async function generateCityImageSuggestions(cityName: string, cardType: s
     });
 
     const result = JSON.parse(response.choices[0].message.content!);
-    return result.suggestions || result;
+    const suggestions = result.suggestions || result;
+    if (!Array.isArray(suggestions) || suggestions.length !== 3 || !suggestions.every((s: unknown) => typeof s === "string" && s.trim().length > 0)) {
+      throw new Error("AI response missing three valid image suggestions");
+    }
+    return suggestions;
   } catch (error) {
     console.error("Error generating image suggestions:", error);
     throw new Error("Failed to generate image suggestions: " + (error as Error).message);
