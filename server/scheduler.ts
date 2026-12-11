@@ -1,4 +1,5 @@
 import cron from "node-cron";
+import { eligibleDestinations, fetchCensusDestinations } from "./destinationInventory";
 import { storage } from "./storage";
 import { generateCityContent } from "./openai";
 import { notifyCityOfTheDay, notifyEveningReminder } from "./push";
@@ -1369,19 +1370,26 @@ const RECOVERY_CITIES: { name: string; country: string }[] = [
   }
 ];
 
-// Match the complete destination identity, not just a city name.
-function destinationKey(city: { name: string; country: string }): string {
-  const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
-  return JSON.stringify([normalize(city.name), normalize(city.country)]);
-}
-
 async function getNextCityToGenerate(): Promise<{ name: string; country: string } | null> {
   const existingCities = await storage.getAllCities();
-  const existingKeys = new Set(existingCities.map(destinationKey));
-  const uniquePool = new Map([...WORLD_CITIES, ...RECOVERY_CITIES].map(c => [destinationKey(c), c]));
-  const available = [...uniquePool.values()].filter(c => !existingKeys.has(destinationKey(c)));
-  log(`[Scheduler] Inventory: ${available.length} eligible of ${uniquePool.size} local destinations`);
-  if (available.length < 30) log("[Scheduler] WARNING: city inventory below 30");
+  const local = [...WORLD_CITIES, ...RECOVERY_CITIES];
+  let available = eligibleDestinations(local, existingCities);
+  log(`[Scheduler] Inventory: ${available.length} eligible local destinations`);
+  if (available.length < 30) {
+    log("[Scheduler] WARNING: city inventory below 30");
+    const key = process.env.CENSUS_API_KEY?.trim();
+    if (key) {
+      try {
+        const census = await fetchCensusDestinations(key);
+        available = eligibleDestinations([...local, ...census], existingCities);
+        log(`[Scheduler] Replenished inventory: ${available.length} eligible destinations`);
+      } catch {
+        log("[Scheduler] WARNING: Census replenishment unavailable; using local inventory");
+      }
+    } else {
+      log("[Scheduler] WARNING: CENSUS_API_KEY not configured; using local inventory");
+    }
+  }
   if (available.length === 0) return null;
   return available[Math.floor(Math.random() * available.length)];
 }
