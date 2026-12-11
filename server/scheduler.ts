@@ -1,4 +1,5 @@
 import cron from "node-cron";
+import { eligibleDestinations, fetchCensusDestinations } from "./destinationInventory";
 import { storage } from "./storage";
 import { generateCityContent } from "./openai";
 import { notifyCityOfTheDay, notifyEveningReminder } from "./push";
@@ -182,15 +183,1214 @@ const WORLD_CITIES: { name: string; country: string }[] = [
   { name: "Lanai", country: "Hawaii, USA" },
 ];
 
+const RECOVERY_CITIES: { name: string; country: string }[] = [
+  {
+    "name": "Huntsville",
+    "country": "Alabama, USA"
+  },
+  {
+    "name": "Tuscaloosa",
+    "country": "Alabama, USA"
+  },
+  {
+    "name": "Florence",
+    "country": "Alabama, USA"
+  },
+  {
+    "name": "Decatur",
+    "country": "Alabama, USA"
+  },
+  {
+    "name": "Auburn",
+    "country": "Alabama, USA"
+  },
+  {
+    "name": "Homer",
+    "country": "Alaska, USA"
+  },
+  {
+    "name": "Seward",
+    "country": "Alaska, USA"
+  },
+  {
+    "name": "Kodiak",
+    "country": "Alaska, USA"
+  },
+  {
+    "name": "Valdez",
+    "country": "Alaska, USA"
+  },
+  {
+    "name": "Palmer",
+    "country": "Alaska, USA"
+  },
+  {
+    "name": "Prescott",
+    "country": "Arizona, USA"
+  },
+  {
+    "name": "Bisbee",
+    "country": "Arizona, USA"
+  },
+  {
+    "name": "Yuma",
+    "country": "Arizona, USA"
+  },
+  {
+    "name": "Kingman",
+    "country": "Arizona, USA"
+  },
+  {
+    "name": "Lake Havasu City",
+    "country": "Arizona, USA"
+  },
+  {
+    "name": "Little Rock",
+    "country": "Arkansas, USA"
+  },
+  {
+    "name": "Hot Springs",
+    "country": "Arkansas, USA"
+  },
+  {
+    "name": "Fayetteville",
+    "country": "Arkansas, USA"
+  },
+  {
+    "name": "Bentonville",
+    "country": "Arkansas, USA"
+  },
+  {
+    "name": "Eureka Springs",
+    "country": "Arkansas, USA"
+  },
+  {
+    "name": "Fort Smith",
+    "country": "Arkansas, USA"
+  },
+  {
+    "name": "Oakland",
+    "country": "California, USA"
+  },
+  {
+    "name": "Berkeley",
+    "country": "California, USA"
+  },
+  {
+    "name": "Pasadena",
+    "country": "California, USA"
+  },
+  {
+    "name": "Long Beach",
+    "country": "California, USA"
+  },
+  {
+    "name": "San Jose",
+    "country": "California, USA"
+  },
+  {
+    "name": "Santa Cruz",
+    "country": "California, USA"
+  },
+  {
+    "name": "San Luis Obispo",
+    "country": "California, USA"
+  },
+  {
+    "name": "Ventura",
+    "country": "California, USA"
+  },
+  {
+    "name": "Oceanside",
+    "country": "California, USA"
+  },
+  {
+    "name": "Riverside",
+    "country": "California, USA"
+  },
+  {
+    "name": "Fresno",
+    "country": "California, USA"
+  },
+  {
+    "name": "Chico",
+    "country": "California, USA"
+  },
+  {
+    "name": "Fort Collins",
+    "country": "Colorado, USA"
+  },
+  {
+    "name": "Golden",
+    "country": "Colorado, USA"
+  },
+  {
+    "name": "Loveland",
+    "country": "Colorado, USA"
+  },
+  {
+    "name": "Pueblo",
+    "country": "Colorado, USA"
+  },
+  {
+    "name": "Grand Junction",
+    "country": "Colorado, USA"
+  },
+  {
+    "name": "Glenwood Springs",
+    "country": "Colorado, USA"
+  },
+  {
+    "name": "Estes Park",
+    "country": "Colorado, USA"
+  },
+  {
+    "name": "Mystic",
+    "country": "Connecticut, USA"
+  },
+  {
+    "name": "Norwalk",
+    "country": "Connecticut, USA"
+  },
+  {
+    "name": "Stamford",
+    "country": "Connecticut, USA"
+  },
+  {
+    "name": "New London",
+    "country": "Connecticut, USA"
+  },
+  {
+    "name": "Danbury",
+    "country": "Connecticut, USA"
+  },
+  {
+    "name": "Dover",
+    "country": "Delaware, USA"
+  },
+  {
+    "name": "Lewes",
+    "country": "Delaware, USA"
+  },
+  {
+    "name": "Rehoboth Beach",
+    "country": "Delaware, USA"
+  },
+  {
+    "name": "Newark",
+    "country": "Delaware, USA"
+  },
+  {
+    "name": "St. Petersburg",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Naples",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Gainesville",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Tallahassee",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Fort Myers",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Boca Raton",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Delray Beach",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Palm Beach",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Winter Park",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Ocala",
+    "country": "Florida, USA"
+  },
+  {
+    "name": "Augusta",
+    "country": "Georgia, USA"
+  },
+  {
+    "name": "Macon",
+    "country": "Georgia, USA"
+  },
+  {
+    "name": "Columbus",
+    "country": "Georgia, USA"
+  },
+  {
+    "name": "Dahlonega",
+    "country": "Georgia, USA"
+  },
+  {
+    "name": "Blue Ridge",
+    "country": "Georgia, USA"
+  },
+  {
+    "name": "Rome",
+    "country": "Georgia, USA"
+  },
+  {
+    "name": "Kailua",
+    "country": "Hawaii, USA"
+  },
+  {
+    "name": "Kailua-Kona",
+    "country": "Hawaii, USA"
+  },
+  {
+    "name": "Kihei",
+    "country": "Hawaii, USA"
+  },
+  {
+    "name": "Wailuku",
+    "country": "Hawaii, USA"
+  },
+  {
+    "name": "Kapaa",
+    "country": "Hawaii, USA"
+  },
+  {
+    "name": "Idaho Falls",
+    "country": "Idaho, USA"
+  },
+  {
+    "name": "Pocatello",
+    "country": "Idaho, USA"
+  },
+  {
+    "name": "Sandpoint",
+    "country": "Idaho, USA"
+  },
+  {
+    "name": "Twin Falls",
+    "country": "Idaho, USA"
+  },
+  {
+    "name": "McCall",
+    "country": "Idaho, USA"
+  },
+  {
+    "name": "Peoria",
+    "country": "Illinois, USA"
+  },
+  {
+    "name": "Rockford",
+    "country": "Illinois, USA"
+  },
+  {
+    "name": "Evanston",
+    "country": "Illinois, USA"
+  },
+  {
+    "name": "Champaign",
+    "country": "Illinois, USA"
+  },
+  {
+    "name": "Bloomington",
+    "country": "Illinois, USA"
+  },
+  {
+    "name": "Naperville",
+    "country": "Illinois, USA"
+  },
+  {
+    "name": "Fort Wayne",
+    "country": "Indiana, USA"
+  },
+  {
+    "name": "South Bend",
+    "country": "Indiana, USA"
+  },
+  {
+    "name": "Lafayette",
+    "country": "Indiana, USA"
+  },
+  {
+    "name": "Evansville",
+    "country": "Indiana, USA"
+  },
+  {
+    "name": "Madison",
+    "country": "Indiana, USA"
+  },
+  {
+    "name": "Columbus",
+    "country": "Indiana, USA"
+  },
+  {
+    "name": "Dubuque",
+    "country": "Iowa, USA"
+  },
+  {
+    "name": "Cedar Rapids",
+    "country": "Iowa, USA"
+  },
+  {
+    "name": "Davenport",
+    "country": "Iowa, USA"
+  },
+  {
+    "name": "Ames",
+    "country": "Iowa, USA"
+  },
+  {
+    "name": "Decorah",
+    "country": "Iowa, USA"
+  },
+  {
+    "name": "Lawrence",
+    "country": "Kansas, USA"
+  },
+  {
+    "name": "Topeka",
+    "country": "Kansas, USA"
+  },
+  {
+    "name": "Manhattan",
+    "country": "Kansas, USA"
+  },
+  {
+    "name": "Dodge City",
+    "country": "Kansas, USA"
+  },
+  {
+    "name": "Hutchinson",
+    "country": "Kansas, USA"
+  },
+  {
+    "name": "Bowling Green",
+    "country": "Kentucky, USA"
+  },
+  {
+    "name": "Paducah",
+    "country": "Kentucky, USA"
+  },
+  {
+    "name": "Berea",
+    "country": "Kentucky, USA"
+  },
+  {
+    "name": "Frankfort",
+    "country": "Kentucky, USA"
+  },
+  {
+    "name": "Covington",
+    "country": "Kentucky, USA"
+  },
+  {
+    "name": "Lafayette",
+    "country": "Louisiana, USA"
+  },
+  {
+    "name": "Shreveport",
+    "country": "Louisiana, USA"
+  },
+  {
+    "name": "Natchitoches",
+    "country": "Louisiana, USA"
+  },
+  {
+    "name": "Lake Charles",
+    "country": "Louisiana, USA"
+  },
+  {
+    "name": "Houma",
+    "country": "Louisiana, USA"
+  },
+  {
+    "name": "Bangor",
+    "country": "Maine, USA"
+  },
+  {
+    "name": "Rockland",
+    "country": "Maine, USA"
+  },
+  {
+    "name": "Camden",
+    "country": "Maine, USA"
+  },
+  {
+    "name": "Bath",
+    "country": "Maine, USA"
+  },
+  {
+    "name": "Kennebunkport",
+    "country": "Maine, USA"
+  },
+  {
+    "name": "Augusta",
+    "country": "Maine, USA"
+  },
+  {
+    "name": "Cumberland",
+    "country": "Maryland, USA"
+  },
+  {
+    "name": "Frederick",
+    "country": "Maryland, USA"
+  },
+  {
+    "name": "Hagerstown",
+    "country": "Maryland, USA"
+  },
+  {
+    "name": "Ocean City",
+    "country": "Maryland, USA"
+  },
+  {
+    "name": "Easton",
+    "country": "Maryland, USA"
+  },
+  {
+    "name": "St. Michaels",
+    "country": "Maryland, USA"
+  },
+  {
+    "name": "Havre de Grace",
+    "country": "Maryland, USA"
+  },
+  {
+    "name": "Worcester",
+    "country": "Massachusetts, USA"
+  },
+  {
+    "name": "Lowell",
+    "country": "Massachusetts, USA"
+  },
+  {
+    "name": "Gloucester",
+    "country": "Massachusetts, USA"
+  },
+  {
+    "name": "Plymouth",
+    "country": "Massachusetts, USA"
+  },
+  {
+    "name": "Northampton",
+    "country": "Massachusetts, USA"
+  },
+  {
+    "name": "New Bedford",
+    "country": "Massachusetts, USA"
+  },
+  {
+    "name": "Stockbridge",
+    "country": "Massachusetts, USA"
+  },
+  {
+    "name": "Lansing",
+    "country": "Michigan, USA"
+  },
+  {
+    "name": "Kalamazoo",
+    "country": "Michigan, USA"
+  },
+  {
+    "name": "Holland",
+    "country": "Michigan, USA"
+  },
+  {
+    "name": "Marquette",
+    "country": "Michigan, USA"
+  },
+  {
+    "name": "Petoskey",
+    "country": "Michigan, USA"
+  },
+  {
+    "name": "Saugatuck",
+    "country": "Michigan, USA"
+  },
+  {
+    "name": "Bay City",
+    "country": "Michigan, USA"
+  },
+  {
+    "name": "Rochester",
+    "country": "Minnesota, USA"
+  },
+  {
+    "name": "Stillwater",
+    "country": "Minnesota, USA"
+  },
+  {
+    "name": "Winona",
+    "country": "Minnesota, USA"
+  },
+  {
+    "name": "Grand Marais",
+    "country": "Minnesota, USA"
+  },
+  {
+    "name": "Bemidji",
+    "country": "Minnesota, USA"
+  },
+  {
+    "name": "Natchez",
+    "country": "Mississippi, USA"
+  },
+  {
+    "name": "Biloxi",
+    "country": "Mississippi, USA"
+  },
+  {
+    "name": "Gulfport",
+    "country": "Mississippi, USA"
+  },
+  {
+    "name": "Tupelo",
+    "country": "Mississippi, USA"
+  },
+  {
+    "name": "Vicksburg",
+    "country": "Mississippi, USA"
+  },
+  {
+    "name": "Hattiesburg",
+    "country": "Mississippi, USA"
+  },
+  {
+    "name": "Columbia",
+    "country": "Missouri, USA"
+  },
+  {
+    "name": "Springfield",
+    "country": "Missouri, USA"
+  },
+  {
+    "name": "Hannibal",
+    "country": "Missouri, USA"
+  },
+  {
+    "name": "Jefferson City",
+    "country": "Missouri, USA"
+  },
+  {
+    "name": "Cape Girardeau",
+    "country": "Missouri, USA"
+  },
+  {
+    "name": "Helena",
+    "country": "Montana, USA"
+  },
+  {
+    "name": "Great Falls",
+    "country": "Montana, USA"
+  },
+  {
+    "name": "Whitefish",
+    "country": "Montana, USA"
+  },
+  {
+    "name": "Kalispell",
+    "country": "Montana, USA"
+  },
+  {
+    "name": "Livingston",
+    "country": "Montana, USA"
+  },
+  {
+    "name": "Grand Island",
+    "country": "Nebraska, USA"
+  },
+  {
+    "name": "Kearney",
+    "country": "Nebraska, USA"
+  },
+  {
+    "name": "Scottsbluff",
+    "country": "Nebraska, USA"
+  },
+  {
+    "name": "Nebraska City",
+    "country": "Nebraska, USA"
+  },
+  {
+    "name": "Carson City",
+    "country": "Nevada, USA"
+  },
+  {
+    "name": "Virginia City",
+    "country": "Nevada, USA"
+  },
+  {
+    "name": "Elko",
+    "country": "Nevada, USA"
+  },
+  {
+    "name": "Boulder City",
+    "country": "Nevada, USA"
+  },
+  {
+    "name": "Mesquite",
+    "country": "Nevada, USA"
+  },
+  {
+    "name": "Keene",
+    "country": "New Hampshire, USA"
+  },
+  {
+    "name": "Hanover",
+    "country": "New Hampshire, USA"
+  },
+  {
+    "name": "Littleton",
+    "country": "New Hampshire, USA"
+  },
+  {
+    "name": "Laconia",
+    "country": "New Hampshire, USA"
+  },
+  {
+    "name": "North Conway",
+    "country": "New Hampshire, USA"
+  },
+  {
+    "name": "Cape May",
+    "country": "New Jersey, USA"
+  },
+  {
+    "name": "Princeton",
+    "country": "New Jersey, USA"
+  },
+  {
+    "name": "Jersey City",
+    "country": "New Jersey, USA"
+  },
+  {
+    "name": "Hoboken",
+    "country": "New Jersey, USA"
+  },
+  {
+    "name": "Atlantic City",
+    "country": "New Jersey, USA"
+  },
+  {
+    "name": "Asbury Park",
+    "country": "New Jersey, USA"
+  },
+  {
+    "name": "New Brunswick",
+    "country": "New Jersey, USA"
+  },
+  {
+    "name": "Las Cruces",
+    "country": "New Mexico, USA"
+  },
+  {
+    "name": "Silver City",
+    "country": "New Mexico, USA"
+  },
+  {
+    "name": "Roswell",
+    "country": "New Mexico, USA"
+  },
+  {
+    "name": "Farmington",
+    "country": "New Mexico, USA"
+  },
+  {
+    "name": "Ruidoso",
+    "country": "New Mexico, USA"
+  },
+  {
+    "name": "Truth or Consequences",
+    "country": "New Mexico, USA"
+  },
+  {
+    "name": "Rochester",
+    "country": "New York, USA"
+  },
+  {
+    "name": "Syracuse",
+    "country": "New York, USA"
+  },
+  {
+    "name": "Ithaca",
+    "country": "New York, USA"
+  },
+  {
+    "name": "Kingston",
+    "country": "New York, USA"
+  },
+  {
+    "name": "Hudson",
+    "country": "New York, USA"
+  },
+  {
+    "name": "Lake Placid",
+    "country": "New York, USA"
+  },
+  {
+    "name": "Schenectady",
+    "country": "New York, USA"
+  },
+  {
+    "name": "Cooperstown",
+    "country": "New York, USA"
+  },
+  {
+    "name": "Wilmington",
+    "country": "North Carolina, USA"
+  },
+  {
+    "name": "Boone",
+    "country": "North Carolina, USA"
+  },
+  {
+    "name": "Winston-Salem",
+    "country": "North Carolina, USA"
+  },
+  {
+    "name": "Greensboro",
+    "country": "North Carolina, USA"
+  },
+  {
+    "name": "New Bern",
+    "country": "North Carolina, USA"
+  },
+  {
+    "name": "Brevard",
+    "country": "North Carolina, USA"
+  },
+  {
+    "name": "Hendersonville",
+    "country": "North Carolina, USA"
+  },
+  {
+    "name": "Grand Forks",
+    "country": "North Dakota, USA"
+  },
+  {
+    "name": "Minot",
+    "country": "North Dakota, USA"
+  },
+  {
+    "name": "Medora",
+    "country": "North Dakota, USA"
+  },
+  {
+    "name": "Dickinson",
+    "country": "North Dakota, USA"
+  },
+  {
+    "name": "Jamestown",
+    "country": "North Dakota, USA"
+  },
+  {
+    "name": "Dayton",
+    "country": "Ohio, USA"
+  },
+  {
+    "name": "Toledo",
+    "country": "Ohio, USA"
+  },
+  {
+    "name": "Akron",
+    "country": "Ohio, USA"
+  },
+  {
+    "name": "Athens",
+    "country": "Ohio, USA"
+  },
+  {
+    "name": "Sandusky",
+    "country": "Ohio, USA"
+  },
+  {
+    "name": "Marietta",
+    "country": "Ohio, USA"
+  },
+  {
+    "name": "Oklahoma City",
+    "country": "Oklahoma, USA"
+  },
+  {
+    "name": "Tulsa",
+    "country": "Oklahoma, USA"
+  },
+  {
+    "name": "Norman",
+    "country": "Oklahoma, USA"
+  },
+  {
+    "name": "Stillwater",
+    "country": "Oklahoma, USA"
+  },
+  {
+    "name": "Bartlesville",
+    "country": "Oklahoma, USA"
+  },
+  {
+    "name": "Medicine Park",
+    "country": "Oklahoma, USA"
+  },
+  {
+    "name": "Eugene",
+    "country": "Oregon, USA"
+  },
+  {
+    "name": "Salem",
+    "country": "Oregon, USA"
+  },
+  {
+    "name": "Astoria",
+    "country": "Oregon, USA"
+  },
+  {
+    "name": "Newport",
+    "country": "Oregon, USA"
+  },
+  {
+    "name": "Hood River",
+    "country": "Oregon, USA"
+  },
+  {
+    "name": "Corvallis",
+    "country": "Oregon, USA"
+  },
+  {
+    "name": "Baker City",
+    "country": "Oregon, USA"
+  },
+  {
+    "name": "Erie",
+    "country": "Pennsylvania, USA"
+  },
+  {
+    "name": "Harrisburg",
+    "country": "Pennsylvania, USA"
+  },
+  {
+    "name": "Gettysburg",
+    "country": "Pennsylvania, USA"
+  },
+  {
+    "name": "Bethlehem",
+    "country": "Pennsylvania, USA"
+  },
+  {
+    "name": "Scranton",
+    "country": "Pennsylvania, USA"
+  },
+  {
+    "name": "Jim Thorpe",
+    "country": "Pennsylvania, USA"
+  },
+  {
+    "name": "State College",
+    "country": "Pennsylvania, USA"
+  },
+  {
+    "name": "Bristol",
+    "country": "Rhode Island, USA"
+  },
+  {
+    "name": "Westerly",
+    "country": "Rhode Island, USA"
+  },
+  {
+    "name": "Pawtucket",
+    "country": "Rhode Island, USA"
+  },
+  {
+    "name": "Warwick",
+    "country": "Rhode Island, USA"
+  },
+  {
+    "name": "Greenville",
+    "country": "South Carolina, USA"
+  },
+  {
+    "name": "Beaufort",
+    "country": "South Carolina, USA"
+  },
+  {
+    "name": "Aiken",
+    "country": "South Carolina, USA"
+  },
+  {
+    "name": "Spartanburg",
+    "country": "South Carolina, USA"
+  },
+  {
+    "name": "Georgetown",
+    "country": "South Carolina, USA"
+  },
+  {
+    "name": "Deadwood",
+    "country": "South Dakota, USA"
+  },
+  {
+    "name": "Custer",
+    "country": "South Dakota, USA"
+  },
+  {
+    "name": "Pierre",
+    "country": "South Dakota, USA"
+  },
+  {
+    "name": "Brookings",
+    "country": "South Dakota, USA"
+  },
+  {
+    "name": "Spearfish",
+    "country": "South Dakota, USA"
+  },
+  {
+    "name": "Franklin",
+    "country": "Tennessee, USA"
+  },
+  {
+    "name": "Gatlinburg",
+    "country": "Tennessee, USA"
+  },
+  {
+    "name": "Johnson City",
+    "country": "Tennessee, USA"
+  },
+  {
+    "name": "Clarksville",
+    "country": "Tennessee, USA"
+  },
+  {
+    "name": "Bristol",
+    "country": "Tennessee, USA"
+  },
+  {
+    "name": "Amarillo",
+    "country": "Texas, USA"
+  },
+  {
+    "name": "Lubbock",
+    "country": "Texas, USA"
+  },
+  {
+    "name": "Waco",
+    "country": "Texas, USA"
+  },
+  {
+    "name": "Corpus Christi",
+    "country": "Texas, USA"
+  },
+  {
+    "name": "Fredericksburg",
+    "country": "Texas, USA"
+  },
+  {
+    "name": "San Marcos",
+    "country": "Texas, USA"
+  },
+  {
+    "name": "Denton",
+    "country": "Texas, USA"
+  },
+  {
+    "name": "Tyler",
+    "country": "Texas, USA"
+  },
+  {
+    "name": "New Braunfels",
+    "country": "Texas, USA"
+  },
+  {
+    "name": "Provo",
+    "country": "Utah, USA"
+  },
+  {
+    "name": "Ogden",
+    "country": "Utah, USA"
+  },
+  {
+    "name": "Logan",
+    "country": "Utah, USA"
+  },
+  {
+    "name": "Cedar City",
+    "country": "Utah, USA"
+  },
+  {
+    "name": "Kanab",
+    "country": "Utah, USA"
+  },
+  {
+    "name": "Heber City",
+    "country": "Utah, USA"
+  },
+  {
+    "name": "Montpelier",
+    "country": "Vermont, USA"
+  },
+  {
+    "name": "Woodstock",
+    "country": "Vermont, USA"
+  },
+  {
+    "name": "Brattleboro",
+    "country": "Vermont, USA"
+  },
+  {
+    "name": "Middlebury",
+    "country": "Vermont, USA"
+  },
+  {
+    "name": "Bennington",
+    "country": "Vermont, USA"
+  },
+  {
+    "name": "Alexandria",
+    "country": "Virginia, USA"
+  },
+  {
+    "name": "Williamsburg",
+    "country": "Virginia, USA"
+  },
+  {
+    "name": "Roanoke",
+    "country": "Virginia, USA"
+  },
+  {
+    "name": "Fredericksburg",
+    "country": "Virginia, USA"
+  },
+  {
+    "name": "Staunton",
+    "country": "Virginia, USA"
+  },
+  {
+    "name": "Lynchburg",
+    "country": "Virginia, USA"
+  },
+  {
+    "name": "Winchester",
+    "country": "Virginia, USA"
+  },
+  {
+    "name": "Tacoma",
+    "country": "Washington, USA"
+  },
+  {
+    "name": "Bellingham",
+    "country": "Washington, USA"
+  },
+  {
+    "name": "Walla Walla",
+    "country": "Washington, USA"
+  },
+  {
+    "name": "Leavenworth",
+    "country": "Washington, USA"
+  },
+  {
+    "name": "Port Angeles",
+    "country": "Washington, USA"
+  },
+  {
+    "name": "Yakima",
+    "country": "Washington, USA"
+  },
+  {
+    "name": "Morgantown",
+    "country": "West Virginia, USA"
+  },
+  {
+    "name": "Wheeling",
+    "country": "West Virginia, USA"
+  },
+  {
+    "name": "Lewisburg",
+    "country": "West Virginia, USA"
+  },
+  {
+    "name": "Fayetteville",
+    "country": "West Virginia, USA"
+  },
+  {
+    "name": "Huntington",
+    "country": "West Virginia, USA"
+  },
+  {
+    "name": "Green Bay",
+    "country": "Wisconsin, USA"
+  },
+  {
+    "name": "La Crosse",
+    "country": "Wisconsin, USA"
+  },
+  {
+    "name": "Eau Claire",
+    "country": "Wisconsin, USA"
+  },
+  {
+    "name": "Bayfield",
+    "country": "Wisconsin, USA"
+  },
+  {
+    "name": "Sheboygan",
+    "country": "Wisconsin, USA"
+  },
+  {
+    "name": "Sturgeon Bay",
+    "country": "Wisconsin, USA"
+  },
+  {
+    "name": "Cody",
+    "country": "Wyoming, USA"
+  },
+  {
+    "name": "Sheridan",
+    "country": "Wyoming, USA"
+  },
+  {
+    "name": "Casper",
+    "country": "Wyoming, USA"
+  },
+  {
+    "name": "Lander",
+    "country": "Wyoming, USA"
+  },
+  {
+    "name": "Thermopolis",
+    "country": "Wyoming, USA"
+  }
+];
+
 async function getNextCityToGenerate(): Promise<{ name: string; country: string } | null> {
   const existingCities = await storage.getAllCities();
-  const existingNames = new Set(existingCities.map(c => c.name.toLowerCase()));
-
-  const available = WORLD_CITIES.filter(c => !existingNames.has(c.name.toLowerCase()));
-
+  const local = [...WORLD_CITIES, ...RECOVERY_CITIES];
+  let available = eligibleDestinations(local, existingCities);
+  log(`[Scheduler] Inventory: ${available.length} eligible local destinations`);
+  if (available.length < 30) {
+    log("[Scheduler] WARNING: city inventory below 30");
+    const key = process.env.CENSUS_API_KEY?.trim();
+    if (key) {
+      try {
+        const census = await fetchCensusDestinations(key);
+        available = eligibleDestinations([...local, ...census], existingCities);
+        log(`[Scheduler] Replenished inventory: ${available.length} eligible destinations`);
+      } catch {
+        log("[Scheduler] WARNING: Census replenishment unavailable; using local inventory");
+      }
+    } else {
+      log("[Scheduler] WARNING: CENSUS_API_KEY not configured; using local inventory");
+    }
+  }
   if (available.length === 0) return null;
-
-  // Pick a random city from the available pool
   return available[Math.floor(Math.random() * available.length)];
 }
 
@@ -240,7 +1440,7 @@ export async function generateTomorrowsDraft(force = false): Promise<{
             skippedReason: `"${existing.name}" is already scheduled for ${tomorrowStr} and has content. Delete it first to regenerate.`,
           };
         }
-      } else if (!force) {
+      } else {
         log(`[Scheduler] Auto-generate: ${tomorrowStr} already has "${existing.name}" — skipping`);
         return {
           generated: false,

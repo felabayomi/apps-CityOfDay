@@ -136,7 +136,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         cityId: result.cityId ?? null,
         publishDate: result.publishDate ?? null,
       });
-      res.json({ ok: true, message: 'Tomorrow draft generation executed.' });
+      if (result.status === 'none-available') {
+        return res.status(503).json({ ok: false, status: result.status, publishDate: result.publishDate, message: 'No eligible destinations remain.' });
+      }
+      res.json({ ok: true, generated: result.generated, status: result.status, cityId: result.cityId ?? null, publishDate: result.publishDate ?? null, message: result.generated ? 'Tomorrow draft created.' : 'Tomorrow draft generation skipped.' });
     } catch (error: any) {
       console.error('[Cron] generate-tomorrow failed:', error);
       logCronTrace('cron.generate-tomorrow', {
