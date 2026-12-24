@@ -209,14 +209,14 @@ export default function VoicePlayer({ cityId, cityName, isAdmin, titleRef, conte
   if (!isAdmin) {
     return (
       <a
-        href="https://eacd.us"
+        href="https://fstv.felixplatforms.com/"
         target="_blank"
         rel="noopener noreferrer"
         className="flex items-center gap-3 p-3 rounded-md bg-white/10 border border-white/20 hover:bg-white/20 transition-colors"
       >
         <Radio className="h-5 w-5 text-white shrink-0" />
         <p className="text-sm font-semibold text-white leading-snug">
-          Hear today's city read live — every day at <span className="text-yellow-300">4pm ET</span> on eacd.us
+          Hear today's city read live — every day at <span className="text-yellow-300">4pm ET</span> on fstv.felixplatforms.com
         </p>
       </a>
     );
