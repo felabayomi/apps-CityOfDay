@@ -23,17 +23,17 @@ interface VoicePlayerProps {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function getSecsUntil4pm(): number {
+function getSecsUntil8pm(): number {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     hour: "numeric",
     minute: "numeric",
     second: "numeric",
-    hour12: false,
+    hourCycle: "h23",
   }).formatToParts(new Date());
   const get = (t: string) => parseInt(parts.find(p => p.type === t)?.value || "0");
   const nowSecs = get("hour") * 3600 + get("minute") * 60 + get("second");
-  const targetSecs = 16 * 3600;
+  const targetSecs = 20 * 3600;
   return nowSecs <= targetSecs ? targetSecs - nowSecs : -1;
 }
 
@@ -74,7 +74,7 @@ function findActiveWord(timestamps: WordTimestamp[], currentTime: number): numbe
 export default function VoicePlayer({ cityId, cityName, isAdmin, titleRef, contentEndRef }: VoicePlayerProps) {
   const [audioState, setAudioState] = useState<"idle" | "loading" | "playing" | "paused">("idle");
   const [progress, setProgress] = useState(0);
-  const [secsLeft, setSecsLeft] = useState(() => getSecsUntil4pm());
+  const [secsLeft, setSecsLeft] = useState(() => getSecsUntil8pm());
   const [timestamps, setTimestamps] = useState<WordTimestamp[]>([]);
   const [tokens, setTokens] = useState<Token[]>([]);
   const [activeWordIdx, setActiveWordIdx] = useState(-1);
@@ -105,7 +105,7 @@ export default function VoicePlayer({ cityId, cityName, isAdmin, titleRef, conte
 
   useEffect(() => {
     if (!isAdmin) return;
-    const interval = setInterval(() => setSecsLeft(getSecsUntil4pm()), 1000);
+    const interval = setInterval(() => setSecsLeft(getSecsUntil8pm()), 1000);
     return () => clearInterval(interval);
   }, [isAdmin]);
 
@@ -216,7 +216,7 @@ export default function VoicePlayer({ cityId, cityName, isAdmin, titleRef, conte
       >
         <Radio className="h-5 w-5 text-white shrink-0" />
         <p className="text-sm font-semibold text-white leading-snug">
-          Hear today's city read live — every day at <span className="text-yellow-300">4pm ET</span> on fstv.felixplatforms.com
+          Hear today's city read live — every day at <span className="text-yellow-300">8 PM ET</span> on fstv.felixplatforms.com
         </p>
       </a>
     );
@@ -233,7 +233,7 @@ export default function VoicePlayer({ cityId, cityName, isAdmin, titleRef, conte
           <Volume2 className="h-4 w-4 text-white/80" />
           <span className="text-sm font-semibold text-white">AI Voice Reader</span>
           <span className="ml-auto text-xs text-white/60">
-            {audioState === "idle" && secsLeft > 300 && "Auto-plays at 4:00 PM ET"}
+            {audioState === "idle" && secsLeft > 300 && "Auto-plays at 8:00 PM ET"}
             {audioState === "idle" && secsLeft > 0 && secsLeft <= 300 && (
               <span className="animate-pulse text-yellow-300">
                 Auto-plays in {formatCountdown(secsLeft)}
