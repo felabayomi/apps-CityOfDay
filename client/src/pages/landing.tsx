@@ -103,8 +103,8 @@ export default function Landing() {
                 <Radio className="h-4 w-4 text-white/80 shrink-0" />
                 <p className="text-sm text-white/90">
                   Hear today's city read live every day at <strong className="text-white">4pm ET</strong> on{" "}
-                  <a href="https://eacd.us" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-yellow-300">
-                    eacd.us
+                  <a href="https://fstv.felixplatforms.com/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-yellow-300">
+                    fstv.felixplatforms.com
                   </a>
                 </p>
               </div>
