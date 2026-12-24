@@ -212,7 +212,7 @@ export default function Admin() {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">AI Voice Reader — {todaysCity.name}</CardTitle>
-                <p className="text-xs text-muted-foreground">Reads today's city aloud with live word highlighting. Auto-plays at 4pm ET.</p>
+                <p className="text-xs text-muted-foreground">Reads today's city aloud with live word highlighting. Auto-plays at 8 PM ET.</p>
               </CardHeader>
               <CardContent>
                 <VoicePlayer

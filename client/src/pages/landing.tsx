@@ -102,7 +102,7 @@ export default function Landing() {
               <div className="mt-6 inline-flex items-center gap-3 px-4 py-2.5 rounded-md bg-white/10 border border-white/25 text-left">
                 <Radio className="h-4 w-4 text-white/80 shrink-0" />
                 <p className="text-sm text-white/90">
-                  Hear today's city read live every day at <strong className="text-white">4pm ET</strong> on{" "}
+                  Hear today's city read live every day at <strong className="text-white">8 PM ET</strong> on{" "}
                   <a href="https://fstv.felixplatforms.com/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-yellow-300">
                     fstv.felixplatforms.com
                   </a>
